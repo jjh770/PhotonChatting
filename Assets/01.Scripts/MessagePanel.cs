@@ -1,19 +1,21 @@
-using System.Collections;
+ï»¿using Gpm.Ui;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class MessagePanel : MonoBehaviour
 {
-    [Header("Chat Prefabs")]
-    [SerializeField] private GameObject myChatPrefab;      // ³»°¡ º¸³½ ¸Ş½ÃÁö ÇÁ¸®ÆÕ (¿ìÃø Á¤·Ä µî)
-    [SerializeField] private GameObject otherChatPrefab;   // ³²ÀÌ º¸³½ ¸Ş½ÃÁö ÇÁ¸®ÆÕ (ÁÂÃø Á¤·Ä µî)
-    [SerializeField] private GameObject systemChatPrefab;  // ½Ã½ºÅÛ ¸Ş½ÃÁö ÇÁ¸®ÆÕ (Áß¾Ó Á¤·Ä µî)
-
     [Header("UI References")]
-    [SerializeField] private Transform chatContent;        // Scroll View ¾ÈÀÇ Content (ÇÁ¸®ÆÕÀÌ »ı¼ºµÉ ºÎ¸ğ)
-    [SerializeField] private ScrollRect scrollRect;        // ½ºÅ©·Ñ ¹Ù¸¦ ¸Ç ¾Æ·¡·Î ³»¸®±â À§ÇÑ ÂüÁ¶
+    [SerializeField] private InfiniteScroll chatScroll; // ì˜¤ì§ GPM ìŠ¤í¬ë¡¤ë·° ì»´í¬ë„ŒíŠ¸ í•˜ë‚˜ë§Œ ë°›ìŠµë‹ˆë‹¤.
 
-    private Coroutine _scrollCoroutine;
+    //[Header("Chat Prefabs")]
+    //[SerializeField] private GameObject myChatPrefab;      // ë‚´ê°€ ë³´ë‚¸ ë©”ì‹œì§€ í”„ë¦¬íŒ¹ (ìš°ì¸¡ ì •ë ¬ ë“±)
+    //[SerializeField] private GameObject otherChatPrefab;   // ë‚¨ì´ ë³´ë‚¸ ë©”ì‹œì§€ í”„ë¦¬íŒ¹ (ì¢Œì¸¡ ì •ë ¬ ë“±)
+    //[SerializeField] private GameObject systemChatPrefab;  // ì‹œìŠ¤í…œ ë©”ì‹œì§€ í”„ë¦¬íŒ¹ (ì¤‘ì•™ ì •ë ¬ ë“±)
+
+    //[Header("UI References")]
+    //[SerializeField] private Transform chatContent;        // Scroll View ì•ˆì˜ Content (í”„ë¦¬íŒ¹ì´ ìƒì„±ë  ë¶€ëª¨)
+    //[SerializeField] private ScrollRect scrollRect;        // ìŠ¤í¬ë¡¤ ë°”ë¥¼ ë§¨ ì•„ë˜ë¡œ ë‚´ë¦¬ê¸° ìœ„í•œ ì°¸ì¡°
+
+    //private Coroutine _scrollCoroutine;
 
     private void OnEnable()
     {
@@ -25,59 +27,15 @@ public class MessagePanel : MonoBehaviour
         ChatManager.OnNewMessage -= HandleNewMessage;
     }
 
-    // »õ·Î¿î ¸Ş½ÃÁö°¡ µµÂøÇßÀ» ¶§ ½ÇÇàµÇ´Â ÇÔ¼ö
+    // ìƒˆë¡œìš´ ë©”ì‹œì§€ê°€ ë„ì°©í–ˆì„ ë•Œ ì‹¤í–‰ë˜ëŠ” í•¨ìˆ˜
     private void HandleNewMessage(ChatMessage chatMessage)
     {
-        GameObject prefabToSpawn = null;
-
-        // ¸Ş½ÃÁö Å¸ÀÔ¿¡ µû¶ó »ı¼ºÇÒ ÇÁ¸®ÆÕ °áÁ¤ (ChatMessage ±¸Á¶Ã¼ ÇüÅÂ¿¡ µû¶ó Á¶°Ç¹®Àº ¼öÁ¤ ÇÊ¿ä)
-        if (chatMessage.Type == ChatType.Mine)
+        ChatData chatData = new ChatData
         {
-            prefabToSpawn = myChatPrefab;
-        }
-        else if (chatMessage.Type == ChatType.System)
-        {
-            prefabToSpawn = systemChatPrefab;
-        }
-        else
-        {
-            prefabToSpawn = otherChatPrefab;
-        }
+            OriginMessage = chatMessage,
+        };
 
-        // 1. ÇÁ¸®ÆÕ »ı¼º
-        GameObject newChatBubble = Instantiate(prefabToSpawn, chatContent);
-
-        // 2. ÇÁ¸®ÆÕ¿¡ ºÙ¾îÀÖ´Â ChatMessageUI ÄÄÆ÷³ÍÆ® °¡Á®¿À±â
-        MessageBox messageBox = newChatBubble.GetComponent<MessageBox>();
-
-        if (messageBox != null)
-        {
-            // ÇöÀç ½Ã°£ Æ÷¸ËÆÃ (¿¹: "¿ÀÈÄ 04:08")
-            string timeString = System.DateTime.Now.ToString("tt hh:mm");
-
-            // 3. °¢°¢ÀÇ ÅØ½ºÆ® ÇÊµå¿¡ Á¤È®ÇÏ°Ô °ª Àü´Ş
-            messageBox.SetMessage(chatMessage.Message, chatMessage.Sender, timeString);
-        }
-
-        if (_scrollCoroutine != null)
-        {
-            StopCoroutine(_scrollCoroutine);
-        }
-        _scrollCoroutine = StartCoroutine(UpdateLayoutAndScroll());
+        chatScroll.InsertData(chatData);
+        chatScroll.MoveToLastData();
     }
-    //LayoutRebuilder.ForceRebuildLayoutImmediate(newChatBubble.GetComponent<RectTransform>());
-
-    private IEnumerator UpdateLayoutAndScroll()
-    {
-        yield return new WaitForEndOfFrame(); // UI°¡ ¿ÏÀüÈ÷ °»½ÅµÉ ¶§±îÁö ±â´Ù¸²
-
-        Canvas.ForceUpdateCanvases();
-        LayoutRebuilder.ForceRebuildLayoutImmediate(chatContent.GetComponent<RectTransform>());
-
-        if (scrollRect != null)
-        {
-            scrollRect.verticalNormalizedPosition = 0f; // ½ºÅ©·ÑÀ» ¸Ç ¾Æ·¡·Î ³»¸²
-        }
-    }
-
 }
