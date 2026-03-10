@@ -1,6 +1,7 @@
 using ExitGames.Client.Photon;
 using Photon.Chat;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -30,13 +31,22 @@ public class ChatManager : MonoBehaviour, IChatClientListener // Ã¤ÆÃ ÀÌº¥Æ®¸¦ ¼
         {
             Destroy(gameObject);
         }
+        Application.runInBackground = true;
     }
 
     private void Start()
     {
-        _chatClient = new ChatClient(this);
-        _chatClient.DebugOut = DebugLevel.ALL;
-        _chatClient.ChatRegion = "ASIA"; // ¿øÇÏ´Â Áö¿ªÀ¸·Î ¼³Á¤
+        ConnectToServer();
+    }
+
+    private void ConnectToServer()
+    {
+        if (_chatClient == null)
+        {
+            _chatClient = new ChatClient(this);
+            _chatClient.DebugOut = DebugLevel.ALL;
+            _chatClient.ChatRegion = "ASIA"; // ¿øÇÏ´Â Áö¿ªÀ¸·Î ¼³Á¤
+        }
         var auth = new AuthenticationValues(NICKNAME); // »ç¿ëÀÚ ID ¼³Á¤
         _chatClient.Connect("8952ee8f-6b2e-45c9-9cdb-b60a2f906585", "1.0", auth); // App ID, ¹öÀü, »ç¿ëÀÚ ID
     }
@@ -59,7 +69,8 @@ public class ChatManager : MonoBehaviour, IChatClientListener // Ã¤ÆÃ ÀÌº¥Æ®¸¦ ¼
 
         //_chatClient.Subscribe(CHANNEL_SKKU, 0, 0, new ChannelCreationOptions { PublishSubscribers = true });
         ChannelCreationOptions options = new ChannelCreationOptions { PublishSubscribers = true };
-        _chatClient.Subscribe(CHANNEL_SKKU, 0, -1, options);
+        int messageFromHistory = 20; // °ú°Å ¸Þ½ÃÁö 20°³±îÁö ºÒ·¯¿À±â
+        _chatClient.Subscribe(CHANNEL_SKKU, 0, messageFromHistory, options);
     }
     public void OnChatStateChange(ChatState state)
     {
@@ -70,6 +81,13 @@ public class ChatManager : MonoBehaviour, IChatClientListener // Ã¤ÆÃ ÀÌº¥Æ®¸¦ ¼
     public void OnDisconnected()
     {
         Debug.Log("¼­¹ö¿ÍÀÇ ¿¬°áÀÌ ²÷¾îÁ³½À´Ï´Ù.");
+        StartCoroutine(Reconnect());
+    }
+
+    private IEnumerator Reconnect()
+    {
+        yield return new WaitForSeconds(5f);
+        ConnectToServer();
     }
 
     // 2. ¸Þ½ÃÁö ¼ö½Å ÄÝ¹é (OnGetMessages, OnPrivateMessage)

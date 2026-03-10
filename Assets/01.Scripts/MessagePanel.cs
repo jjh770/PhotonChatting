@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,6 +12,8 @@ public class MessagePanel : MonoBehaviour
     [Header("UI References")]
     [SerializeField] private Transform chatContent;        // Scroll View 안의 Content (프리팹이 생성될 부모)
     [SerializeField] private ScrollRect scrollRect;        // 스크롤 바를 맨 아래로 내리기 위한 참조
+
+    private Coroutine _scrollCoroutine;
 
     private void OnEnable()
     {
@@ -56,16 +59,25 @@ public class MessagePanel : MonoBehaviour
             messageBox.SetMessage(chatMessage.Message, chatMessage.Sender, timeString);
         }
 
-        // 3. 메시지가 추가된 후 스크롤을 맨 아래로 내림
-        Invoke(nameof(ScrollToBottom), 0.1f); // UI가 갱신될 시간을 아주 잠깐 주기 위해 Invoke 사용
+        if (_scrollCoroutine != null)
+        {
+            StopCoroutine(_scrollCoroutine);
+        }
+        _scrollCoroutine = StartCoroutine(UpdateLayoutAndScroll());
     }
+    //LayoutRebuilder.ForceRebuildLayoutImmediate(newChatBubble.GetComponent<RectTransform>());
 
-    private void ScrollToBottom()
+    private IEnumerator UpdateLayoutAndScroll()
     {
+        yield return new WaitForEndOfFrame(); // UI가 완전히 갱신될 때까지 기다림
+
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(chatContent.GetComponent<RectTransform>());
+
         if (scrollRect != null)
         {
-            // 스크롤 뷰의 수직 위치를 0(맨 아래)으로 설정
-            scrollRect.verticalNormalizedPosition = 0f;
+            scrollRect.verticalNormalizedPosition = 0f; // 스크롤을 맨 아래로 내림
         }
     }
+
 }

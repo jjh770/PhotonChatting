@@ -11,6 +11,7 @@ public class ChatInput : MonoBehaviour
     private void Start()
     {
         _sendButton.onClick.AddListener(SendMessage);
+        _messageInputField.onSubmit.AddListener(delegate { _sendButton.onClick.Invoke(); });
     }
 
     public void SendMessage()
@@ -22,6 +23,7 @@ public class ChatInput : MonoBehaviour
         ChatManager.Instance.SendChatMessage(message);
 
         _messageInputField.text = string.Empty; // 입력 필드 초기화
+        _messageInputField.ActivateInputField();
     }
 
 }
